@@ -142,6 +142,7 @@ kbd { display:inline-grid;place-items:center; min-width:1.75em; height:1.75em; b
 .progress { margin-top:7px;height:5px;background:#fff3;border-radius:4px;overflow:hidden; div {height:100%;background:$gold;} }
 .target,.feedback,.aim { position:absolute; pointer-events:none; text-align:center; }
 .target {
+  width:max-content;white-space:nowrap;
   transform:translate(-50%,-100%);color:#fffef5;filter:drop-shadow(0 3px 5px #13241855);
   div { @include row(7px);padding:7px 13px; font-size:16px; font-weight:900; background:currentColor; border-radius:9px; background:#fffef5; color:var(--deep); }
   b {font:800 18px $display; padding-left:7px; border-left:1px solid #142a2745; }
@@ -163,7 +164,7 @@ kbd { display:inline-grid;place-items:center; min-width:1.75em; height:1.75em; b
 }
 .controls {bottom:max(4.5vh,env(safe-area-inset-bottom)); @include row;justify-content:space-between;pointer-events:none; }
 .drive,.throws { @include row(7px); pointer-events:auto; }
-.control {touch-action:none; height:64px; padding:0 15px; font-size:16px; gap:8px;
+.control {touch-action:none; height:64px; padding:0 15px; font-size:16px; gap:8px;transition:none;
   &.active,&:active,&.glow { color:var(--deep);background:$gold; kbd{border-color:var(--deep);} }
 }
 .drive .control {flex-direction:column;gap:2px;width:53px; .right{transform:rotate(180deg)}.up{transform:rotate(90deg)}.down{transform:rotate(-90deg)} }
@@ -227,8 +228,8 @@ kbd { display:inline-grid;place-items:center; min-width:1.75em; height:1.75em; b
   .controls,.aim {bottom:12px;}
 }
 @media(prefers-reduced-motion:reduce) { .petals{display:none;} *{animation:none!important;} }
-@media(min-width:531px) and (min-aspect-ratio:3/4) {
-  .aim {left:34.5%;width:clamp(166px,18vw,280px);}
+@media(min-width:1121px) and (min-aspect-ratio:3/4) {
+  .aim {left:auto;right:3vw;transform:none;bottom:calc(4.5vh + 76px);width:255px;}
 }
 @media(min-width:531px) and (max-width:1120px) and (min-aspect-ratio:3/4) {
   .aim {left:auto;right:3vw;transform:none;bottom:calc(4.5vh + 76px);}

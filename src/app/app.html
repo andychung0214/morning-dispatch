@@ -86,7 +86,9 @@
         </div>
         <div class="throws">
           @for (item of ['paper','milk']; track item) {
-            <button class="control glass" [class.glow]="game.ready && game.target?.item === item" (click)="toss($index === 0?'paper':'milk')">
+            <button class="control glass" [class.glow]="game.ready && game.target?.item === item"
+              (pointerdown)="$event.button===0 && toss($index === 0?'paper':'milk')"
+              (click)="$event.detail===0 && toss($index === 0?'paper':'milk')">
               <md-icon [name]="item"/>{{$index === 0?'報紙':'羊奶'}}<kbd>{{$index === 0?'J':'K'}}</kbd>
             </button>
           }

@@ -49,6 +49,7 @@ export class World {
   private width=1;
   private height=1;
   private cameraX=0;
+  private cameraSide=1;
   private viewLead=0;
   private low=false;
   private qualityMode:Quality;
@@ -107,6 +108,7 @@ export class World {
   reset(run:Run) {
     this.resize();
     this.cameraX=run.x;
+    this.cameraSide=run.target?.side ?? 1;
     this.viewLead=0;
     this.marker.visible=false;
     this.slowFrames=0;
@@ -167,10 +169,13 @@ export class World {
     this.cameraX = damp(this.cameraX,run.x*(.85+.15*portrait),6+6*portrait,dt);
     const lead=run.target ? run.target.side*clamp((27-run.distance)/15,0,1):0;
     this.viewLead=damp(this.viewLead,lead,3.8,dt);
-    const back=3.82+1.73*portrait;
-    const offset=(1.32+Math.min(0,run.x)*.26)*(1-portrait);
-    this.camera.position.set(bend(s-back)+this.cameraX-offset,2.02+.48*portrait,back-s);
-    this.look.set(bend(s+6)+this.cameraX*(.74+.26*portrait)+this.viewLead*(.65+.71*portrait)+.38*(1-portrait),.48,-s-6);
+    // 從投擲手這一側跟車，避免投擲軌跡與箱口在畫面中重疊。
+    this.cameraSide=damp(this.cameraSide,run.target?.side ?? this.cameraSide,1.7,dt);
+    const back=3.9+1.94*portrait;
+    const offset=this.noMotion ? 0 : (1.23-Math.abs(run.x)*.18)*(1-portrait)*this.cameraSide;
+    this.camera.position.set(bend(s-back)+this.cameraX+offset,2.02+.48*portrait,back-s);
+    const reach = clamp(1.53-this.viewLead*run.x*.38, .68, 2.61);
+    this.look.set(bend(s+6)+this.cameraX*(.84+.16*portrait)+this.viewLead*(.84+(reach-.84)*portrait),.48,-s-6);
     this.camera.fov=53.5+16*portrait+(run.speed-6)*.58;
     this.camera.updateProjectionMatrix();
     this.camera.lookAt(this.look);

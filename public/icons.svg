@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="sound" viewBox="0 0 24 24"><path d="M11 4 5.8 8.5H3A1 1 0 0 0 2 9.5v5a1 1 0 0 0 1 1h2.8L11 20Z" fill="currentColor"/><path d="M15 8a5.8 5.8 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M11 4 5.8 8.5H3A1 1 0 0 0 2 9.5v5a1 1 0 0 0 1 1h2.8L11 20Z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="m9.9 3.4.5-1.4h3.2l.5 1.4 2.5 1.1 1.5-.6 2.3 2.3-.6 1.5 1 2.4 1.2.5v3l-1.3.6-1 2.3.6 1.5-2.3 2.3-1.6-.6-2.3 1-.6 1.3h-3.1l-.6-1.3-2.3-1-1.6.6L3.7 18l.6-1.5-1-2.4-1.3-.6v-3l1.3-.6 1-2.2-.6-1.6L6 3.8l1.5.6z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+<symbol id="screen" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" stroke-width="2.3"/></symbol>
+<symbol id="exit" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4.2c0-.9.9-1.4 1.7-.9l12.2 7.8q1.4.9 0 1.8L7.7 20.7q-1.7 1-1.7-.9z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4.4"/></symbol>
+<symbol id="pad" viewBox="0 0 24 24"><path d="M7 5h10q3.6 0 4.2 4.3l1 6.6c.5 3.9-2.8 4.6-4.7 2.2l-2.2-2.6H8.7l-2.2 2.6c-1.9 2.4-5.2 1.7-4.7-2.2l1-6.6Q3.4 5 7 5Z"/><path d="M5.8 10.5h4m-2-2v4m7-1h.2m2.7-2.3h.2" stroke-width="2.1"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M7 3h10v5c0 9-10 9-10 0zM7 5H3q0 7 5.2 7M17 5h4q0 7-5.2 7M12 15v5m-4 1h8"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z" fill="currentColor"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v3M3 7l2.2 2.2M21 7l-2.2 2.2M1 13h1m20 0h1"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m5 5 6 7-6 7m9-14 6 7-6 7" stroke-width="3"/></symbol>
+<symbol id="paper" viewBox="0 0 24 24"><path d="M2 5h16v13a2 2 0 0 0 4 0V9h-4M20 20H5a3 3 0 0 1-3-3V5M5 8h5v5H5zM13 8h2m-2 4h2M5 16h10"/></symbol>
+<symbol id="milk" viewBox="0 0 24 24"><path d="M9 5 8 9c-1 2-2 2.7-2 5v6q0 2 2 2h8q2 0 2-2v-6c0-2.3-1-3-2-5l-1-4M6 14h12M6 19h12"/><rect x="8" y="2" width="8" height="3" rx=".8"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7" stroke-width="3"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/></symbol>
+</svg>

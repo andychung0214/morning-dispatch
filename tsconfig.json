@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "strict": true, "skipLibCheck": true, "experimentalDecorators": true,
+    "target": "ES2022", "module": "preserve", "moduleResolution": "bundler",
+    "isolatedModules": true, "lib": ["ES2022","dom","dom.iterable"], "types": [],
+    "noImplicitReturns": true, "noFallthroughCasesInSwitch": true,
+    "importHelpers": true, "outDir": "./out-tsc"
+  },
+  "angularCompilerOptions": { "strictTemplates": true, "strictInjectionParameters": true },
+  "include": ["src/**/*.ts"]
+}

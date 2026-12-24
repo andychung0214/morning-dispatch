@@ -1,0 +1,7 @@
+* text=auto
+*.ts text eol=lf
+*.scss text eol=lf
+*.svg text eol=lf
+*.wav binary
+*.jpg binary
+*.yml text eol=lf

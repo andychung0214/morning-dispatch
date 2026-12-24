@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://andychung0214.github.io/morning-dispatch/sitemap.xml

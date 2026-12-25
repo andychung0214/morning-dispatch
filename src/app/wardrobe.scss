@@ -1,0 +1,134 @@
+$gold:#ffda45;
+$display:'Barlow Condensed',sans-serif;
+:host {
+  display:grid; place-items:center; position:absolute; inset:0; z-index:5;
+  padding:max(env(safe-area-inset-top), 18px) max(env(safe-area-inset-right), 18px) max(env(safe-area-inset-bottom), 18px) max(env(safe-area-inset-left),18px);
+  background:#061711a8;backdrop-filter:blur(10px);
+}
+.wardrobe {
+  --gutter:clamp(16px,2.3vw,38px);
+  display:grid; grid-template-columns:47% 53%; grid-template-rows:auto minmax(0,1fr);
+  width:min(1190px,100%); height:min(760px,100%,64vw);
+  background:linear-gradient(145deg,var(--ink),var(--deep) 90%);
+  border:1px solid #ffffff36; border-radius:22px; overflow:hidden;
+  box-shadow:0 32px 100px #050e0b88;
+}
+header,h2,.caption small,.level,.track>div:first-child,nav,.actions,.threshold,.worn,.spin,.spin span {display:flex;align-items:center;}
+header { grid-column:1/-1; justify-content:space-between; padding:16px var(--gutter);border-bottom:1px solid #fff2; }
+h2 { margin:0; font-size:clamp(20px,1.8vw,28px); letter-spacing:.11em; gap:12px; md-icon{color:$gold;width:1.15em;} }
+.close,.zoom,.spin button {background:#102a24a6;border:1px solid #fff4;border-radius:50%; width:40px;height:40px; font-size:14px; }
+.studio {
+  position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(162deg,#ceeddb,#a8cabb 50%,#6a9688 72%,#a9c6b0 92%);
+}
+.lights {position:absolute;inset:0; z-index:-1; background:
+  radial-gradient(ellipse at 55% 36%,#f5ffdbab,transparent 65%),
+  linear-gradient(140deg,transparent 19%,#fff2 19%,#fff0 39%,transparent 40%,#fff1 40%,transparent 52%);}
+.ground {position:absolute;left:5%;right:5%;bottom:10%;height:19%;z-index:-1;
+  border-radius:50%; background:radial-gradient(ellipse,#21453873,transparent 66%);border:1px solid #f4fff35c;}
+canvas {position:absolute;width:100%;height:84%;top:7%;left:0;cursor:grab;touch-action:none; &:active{cursor:grabbing;} }
+canvas.detail {top:0;height:100%;}
+.caption { color:#102b21; position:absolute;top:4%;left:6%; z-index:1;pointer-events:none;
+  strong{font-size:clamp(17px,1.52vw,24px);letter-spacing:.06em;font-weight:900;}
+  small {width:max-content;gap:5px; margin:0 0 6px; font-size:12px; font-weight:900;
+    md-icon {width:14px;height:14px;}}
+}
+.waiting {position:absolute;top:47%;width:100%;color:var(--deep);text-align:center;font-weight:700;}
+.zoom {position:absolute;right:5%;top:4%;width:auto;height:36px;border-radius:18px;padding:0 13px;font-size:13px;gap:6px; md-icon{width:16px;}}
+.spin {
+  position:absolute; bottom:4%;left:50%; transform:translateX(-50%); border-radius:28px; gap:10px; white-space:nowrap; color:white;
+  background:#0b241dba; padding:2px 5px;
+  button { background:none; border:none; height:34px; width:34px; &:last-child{ transform:rotate(180deg); } }
+  span {gap:7px; font-size:13px;letter-spacing:.08em; font-weight:700; md-icon{width:23px;height:23px;color:$gold;}}
+}
+.collection { min-height:0; min-width:0; padding:var(--gutter); display:flex; flex-direction:column; gap:clamp(12px,1.6vw,22px); }
+.level {gap:18px; strong { font:800 clamp(26px,2.3vw,36px)/1 $display;color:$gold;transform:skewX(-8deg);} }
+.track {
+  flex:1;
+  >div:first-child {justify-content:space-between; gap:6px;font-size:14px;span{color:#d3ded7;font-size:13px;}}
+}
+.bar { height:6px;overflow:hidden;background:#ffffff26;border-radius:6px;margin-top:8px;div{background:$gold;height:100%;}}
+nav {
+  justify-content:space-between; border-bottom:1px solid #ffffff26;
+  button { padding:8px 2px 12px; width:13%; color:#d2dbd5; font-size:clamp(14px,1.12vw,18px); font-weight:800;letter-spacing:.06em; border-bottom:3px solid transparent;
+    &[aria-pressed=true]{color:$gold;border-color:$gold;}}
+}
+.pieces {flex:1;min-height:0; display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;
+  button { flex-direction:column; position:relative; gap:0; border:1px solid #ffffff33; overflow:hidden; isolation:isolate; border-radius:12px;
+    background:radial-gradient(ellipse at 48% 70%,color-mix(in srgb,var(--color) 42%, transparent),#ffffff0d);
+    &[aria-pressed=true] { border-color:$gold; box-shadow:inset 0 0 0 2px $gold; color:$gold; }
+    &.locked img {opacity:.87;filter:saturate(.75);}
+    &.locked[aria-pressed=true] img {opacity:1;filter:none;}
+  }
+  img { position:absolute; width:96%; height:calc(100% - 30px); bottom:27px; object-fit:contain; z-index:-1; }
+  .label {width:100%; font-size:clamp(13px,1vw,17px); color:inherit; padding:8px 2px; position:absolute; bottom:0; background:linear-gradient(transparent,#001612d9 25%);white-space:nowrap;}
+}
+.threshold,.worn {position:absolute; top:7px; left:7px;gap:3px; padding:3px 7px; font:800 14px/1.2 $display; color:#fff; background:#0a1d18d9; border-radius:6px;
+  md-icon { width:14px;height:14px; }
+}
+.worn {font:800 12px/1.25 sans-serif; color:#162c18;background:$gold;}
+.actions {
+  gap:12px;
+  button {height:52px; border-radius:10px;letter-spacing:.08em;font-weight:900; font-size:17px; md-icon{width:1.18em;} }
+  .reset {width:28%;background:#fff1;border:1px solid #ffffff30;}
+  .confirm {flex:1;background:$gold;color:#102b21; &:disabled{background:#ffffff1f;color:#f5f7f3d4;cursor:default;} }
+}
+@media(hover:hover){
+  .pieces button:hover { border-color:#ffda45ba; img{opacity:1;filter:none;} }
+  .close:hover,.spin button:hover,.reset:hover,.zoom:hover {background:#ffffff30;}
+  .confirm:enabled:hover {filter:brightness(1.08);}
+  nav button:hover {color:white;}
+}
+@media (max-width:1024px), (max-height:690px) {
+  .wardrobe { --gutter:18px; height:min(100%,660px);grid-template-columns:44% 56%;}
+  header{padding:10px var(--gutter);}
+  .close{width:34px;height:34px;}
+  .collection {gap:12px;}
+  .pieces {gap:8px;}
+  .track>div:first-child {font-size:13px;span{font-size:12px;}}
+  .actions button {height:44px;font-size:15px;}
+}
+@media(max-aspect-ratio: 9/10), (max-width:680px) and (orientation:portrait) {
+  :host {padding:max(env(safe-area-inset-top),10px) 10px max(env(safe-area-inset-bottom),10px);}
+  .wardrobe {width:min(100%,650px);height:min(100%,1040px);grid-template-columns:100%;grid-template-rows:auto minmax(0,43fr) minmax(0,57fr); --gutter:14px; border-radius:17px;}
+  .studio {background:radial-gradient(ellipse at 52% 30%,#f0ffdf,#98bfac 70%,#74a190);}
+  .spin {bottom:10px; gap:2px;left:auto;right:10px;transform:none;padding:1px;span{display:none;}}
+  .caption {top:14px;left:16px;}
+  canvas{height:97%;top:1%;}
+  .ground {left:15%;right:15%;bottom:3%;height:19%;}
+  .level {gap:10px;}
+  .collection {gap:10px;}
+  nav button{font-size:14px;padding:4px 0 8px;}
+  .pieces {gap:7px;
+    img { height:calc(100% - 19px);bottom:19px; }
+    .label {font-size:12px;padding:5px 0;}
+  }
+  .threshold,.worn {font-size:11px;left:4px;top:4px; padding:2px 4px;md-icon{width:12px;height:12px;}}
+}
+@media (max-height:720px) and (orientation:portrait), (max-width:365px) and (orientation:portrait) {
+  .wardrobe {--gutter:10px;grid-template-rows:auto minmax(0,37fr) minmax(0,63fr);}
+  .collection {gap:7px;}
+  .track>div:first-child {font-size:12px;span{font-size:11px;}}
+  .level strong {font-size:22px;}
+  .caption strong{font-size:14px;}
+  .zoom {font-size:11px;height:32px;}
+  .pieces .label {font-size:11px;}
+  .actions button {height:38px;}
+}
+@media (max-height:500px) and (orientation:landscape), (max-width:735px) and (orientation:landscape) {
+  :host{padding:max(env(safe-area-inset-top),5px) max(env(safe-area-inset-right),10px) max(env(safe-area-inset-bottom),5px) max(env(safe-area-inset-left),10px);}
+  .wardrobe {--gutter:10px; grid-template-columns:41% 59%;border-radius:14px;}
+  header {padding:3px var(--gutter);}
+  h2 {font-size:16px;}
+  .close {width:30px;height:30px;}
+  .caption strong {font-size:14px;}
+  .spin {gap:2px;bottom:4px;button{width:26px;height:26px;}span{font-size:10px;}}
+  .collection {gap:6px;}
+  nav button{padding:1px 0 4px;font-size:12px;}
+  .level {gap:8px;strong{font-size:20px;}}
+  .track>div:first-child{font-size:11px;span{font-size:10px;}}
+  .bar {margin-top:4px;height:4px;}
+  .pieces {gap:6px;img{bottom:14px;height:calc(100% - 13px);}.label{font-size:11px;padding:3px 0;}}
+  .threshold,.worn {font-size:10px;left:3px;top:3px;padding:2px 4px;md-icon{width:11px;height:11px;}}
+  .actions button {height:34px;font-size:13px;}
+}

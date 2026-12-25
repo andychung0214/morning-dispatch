@@ -4,8 +4,9 @@ import { Run, clamp, damp, mailboxX } from './run';
 import { Shore } from './shore';
 import { bend, yaw } from './path';
 import { parcel } from './post';
+import { setOf, slots, type Outfit } from './wardrobe';
+import { bufferSize, DetailController, detailLevels, type Quality } from './graphics';
 
-type Quality = 'auto'|'high'|'low';
 const V = T.Vector3;
 
 function contactShadow() {
@@ -28,11 +29,16 @@ export class World {
   readonly marker={x:0,y:0,visible:false};
   readonly ready:Promise<void>;
   private readonly renderer:T.WebGLRenderer;
+  private readonly nativeAA=matchMedia('(pointer: coarse)').matches;
+  private multisample?:T.WebGLRenderTarget;
+  private readonly output=new T.Scene();
   private readonly scene=new T.Scene();
   private readonly camera=new T.PerspectiveCamera(54,1,.06,260);
   private readonly sky = new T.Texture();
   private readonly light=new T.DirectionalLight(0xffe6bf,3.48);
-  private readonly rider = new Cyclist();
+  private rider = new Cyclist();
+  private outfit = setOf('classic');
+  private readonly contact = contactShadow();
   private readonly shore = new Shore(new Run().stops);
   private readonly parcels = { paper:parcel('paper'), milk:parcel('milk') };
   private readonly petals = new T.InstancedMesh(
@@ -51,13 +57,12 @@ export class World {
   private cameraX=0;
   private cameraSide=1;
   private viewLead=0;
-  private low=false;
+  private readonly performance = new DetailController();
   private qualityMode:Quality;
-  private slowFrames=0;
   private readonly noMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(private canvas:HTMLCanvasElement, quality:Quality) {
-    this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+    this.renderer=new T.WebGLRenderer({canvas,antialias:this.nativeAA,alpha:false,powerPreference:'high-performance'});
     this.renderer.shadowMap.enabled=true;
     this.renderer.shadowMap.type=T.PCFShadowMap;
     this.ready = new T.TextureLoader().loadAsync('sky.jpg').then(texture=>{
@@ -74,7 +79,7 @@ export class World {
     shadow.camera.updateProjectionMatrix();
     shadow.normalBias=.018; shadow.bias=-.00015;
     shadow.radius=2;
-    this.rider.root.add(contactShadow());
+    this.rider.root.add(this.contact);
     this.petals.frustumCulled=false;
     this.guide.frustumCulled=false;
     this.scene.add(this.guide,this.pulse);
@@ -85,23 +90,58 @@ export class World {
 
   quality(mode:Quality) {
     this.qualityMode=mode;
-    this.slowFrames=0;
-    this.low=mode==='low' || (mode==='auto' && innerWidth<800);
-    const shadow = this.light.shadow, size=this.low?768:2048;
+    // WebGL 建立後無法變更原生抗鋸齒。桌機只有精緻模式使用額外的多重取樣緩衝區。
+    if (mode==='high' && !this.nativeAA && !this.multisample) {
+      this.multisample=new T.WebGLRenderTarget(1,1,{
+        samples:Math.min(4,this.renderer.capabilities.maxSamples), colorSpace:T.SRGBColorSpace,
+        resolveDepthBuffer:false
+      });
+      this.output.background=this.multisample.texture;
+    } else if (mode!=='high' && this.multisample) {
+      this.multisample.dispose();
+      this.output.background=null;
+      this.multisample=undefined;
+    }
+    this.performance.reset(mode,this.canvas.clientWidth<800);
+    this.resize();
+  }
+
+  get bufferSize() {
+    return {width:this.canvas.width,height:this.canvas.height};
+  }
+
+  dress(outfit:Outfit) {
+    if (slots.every(key=>this.outfit[key]===outfit[key])) return;
+    const next=new Cyclist(outfit);
+    next.root.add(this.contact);
+    this.rider.root.removeFromParent();
+    this.rider.dispose();
+    this.rider=next;
+    this.outfit={...outfit};
+    this.scene.add(this.rider.root);
+  }
+
+  private applyDetail() {
+    const level=detailLevels[this.performance.detail];
+    const shadow = this.light.shadow, size=level.shadow;
     if (shadow.mapSize.x!==size) {
       shadow.mapSize.set(size,size);
       shadow.map?.dispose();
       shadow.map=null;
     }
-    (this.scene.fog as T.FogExp2).density=this.low ? .017 : .0125;
-    this.resize();
+    (this.scene.fog as T.FogExp2).density=level.fog;
+    const next=bufferSize(this.width,this.height,devicePixelRatio,this.qualityMode,this.performance.detail);
+    this.multisample?.setSize(next.width,next.height);
+    if (next.width!==this.canvas.width || next.height!==this.canvas.height) {
+      this.renderer.setSize(next.width,next.height,false);
+    }
   }
   resize() {
+    const wasCompact=this.width<800;
     this.width=this.canvas.clientWidth || innerWidth;
     this.height=this.canvas.clientHeight || innerHeight;
-    const ratio=this.low ? .85 : this.qualityMode==='high' ? 1.65 : 1.2;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,ratio,Math.sqrt((this.low?880000:2950000)/(this.width*this.height))));
-    this.renderer.setSize(this.width,this.height,false);
+    if(wasCompact!==(this.width<800)) this.performance.reset(this.qualityMode,this.width<800);
+    this.applyDetail();
     this.camera.aspect=this.width/this.height;
     this.camera.updateProjectionMatrix();
   }
@@ -111,7 +151,6 @@ export class World {
     this.cameraSide=run.target?.side ?? 1;
     this.viewLead=0;
     this.marker.visible=false;
-    this.slowFrames=0;
   }
 
   private delivery(run:Run) {
@@ -212,31 +251,31 @@ export class World {
   }
 
   render(run:Run,dt:number,tips=true) {
-    if (this.qualityMode==='auto' && !this.low && dt>0) {
-      this.slowFrames = Math.max(0,this.slowFrames+(dt>.041?1:-1));
-      if(this.slowFrames>26) {
-        this.quality('low');
-        this.qualityMode='auto';
-      }
-    }
+    if(this.performance.sample(dt)) this.applyDetail();
     const s=run.progress, f=run.flight;
     this.rider.root.position.set(bend(s)+run.x,.005,-s);
     this.rider.root.rotation.y=yaw(s)-run.lean*.24;
     this.rider.update(dt,run.speed,run.lean,f?.target.side??0,f ? f.age/f.duration:0);
     if (!f) this.hand.setScalar(0);
     this.delivery(run);
-    this.shore.update(s,run.time,this.low,run.lap);
+    this.shore.update(s,run.time,this.performance.detail,run.lap);
     this.light.target.position.set(bend(s+8),0,-s-8);
     this.light.position.copy(this.light.target.position).add(this.temp.set(-29,23,-15));
     this.follow(run,dt);
     this.aiming(run,tips);
     this.flutter(run);
+    if(this.multisample) this.renderer.setRenderTarget(this.multisample);
     this.renderer.render(this.scene,this.camera);
+    if(this.multisample) {
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.output,this.camera);
+    }
   }
   destroy() {
     const geometries=new Set<T.BufferGeometry>();
     const materials=new Set<T.Material>();
     this.scene.traverse(obj=>{
+      if(obj instanceof T.InstancedMesh) obj.dispose();
       if(obj instanceof T.Mesh){
         geometries.add(obj.geometry);
         for (const material of [obj.material].flat()) materials.add(material);
@@ -249,8 +288,7 @@ export class World {
     });
     this.sky.dispose();
     this.light.shadow.dispose();
-    this.petals.dispose();
-    this.guide.dispose();
+    this.multisample?.dispose();
     this.renderer.dispose();
   }
 }

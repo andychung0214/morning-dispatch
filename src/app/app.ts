@@ -1,25 +1,22 @@
-import { Component, ChangeDetectorRef, ElementRef, HostListener, OnDestroy, ViewChild, inject, input } from '@angular/core';
+import { Component, ChangeDetectorRef, ElementRef, HostListener, OnDestroy, ViewChild, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { A11yModule } from '@angular/cdk/a11y';
 import { RideAudio } from './game/audio';
 import { Run, Parcel, finishLine, clamp, stopCount } from './game/run';
 import type { World } from './game/world';
-
-@Component({
-  selector: 'md-icon',
-  template: '<svg aria-hidden="true" viewBox="0 0 24 24"><use [attr.href]="\'icons.svg#\' + name()" /></svg>'
-})
-class Icon { name = input.required<string>(); }
+import type { Quality } from './game/graphics';
+import { Icon } from './icon';
+import { Wardrobe } from './wardrobe';
+import { available, level, restoreCollection, styles, type Collection, type Outfit } from './game/wardrobe';
 
 type Mode = 'home' | 'loading' | 'ride' | 'pause' | 'result' | 'failed';
-type Panel = 'help' | 'settings' | null;
-type Quality = 'auto' | 'high' | 'low';
-interface Prefs { audio: boolean; quality: Quality; theme: string; tips: boolean; loop: boolean; best: number; streak: number; }
+type Panel = 'help' | 'settings' | 'wardrobe' | null;
+interface Prefs extends Collection { audio: boolean; quality: Quality; theme: string; tips: boolean; loop: boolean; stats:boolean; best: number; streak: number; }
 const preferenceKey = 'morning-dispatch.v1';
 
 @Component({
   selector: 'md-game',
-  imports: [Icon, MatButtonModule, A11yModule],
+  imports: [Icon, Wardrobe, MatButtonModule, A11yModule],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -36,7 +33,15 @@ export class App implements OnDestroy {
   mode: Mode = 'home';
   panel: Panel = null;
   game = new Run();
-  prefs: Prefs = {audio:true, quality:'auto', theme:'forest', tips:true, loop:false, best:0, streak:0};
+  prefs: Prefs = {audio:true, quality:'auto', theme:'forest', tips:true, loop:false, stats:false, best:0, streak:0, ...restoreCollection({})};
+  fps=0;
+  private frames=0;
+  private sampleStart=0;
+  unlocked = '';
+  private unlockedAt = 0;
+  get rank() { return level(this.prefs.points); }
+  get unlockVisible() { return this.unlocked && this.game.time-this.unlockedAt<2.6; }
+  get resolution() { return this.world?.bufferSize; }
   newRecord = false;
   fullscreen = false;
   readonly canFullscreen = !!document.fullscreenEnabled;
@@ -57,13 +62,43 @@ export class App implements OnDestroy {
   constructor() {
     try {
       const prev = JSON.parse(localStorage.getItem(preferenceKey) ?? '{}');
-      this.prefs = {...this.prefs, ...prev};
+      this.prefs = {...this.prefs, ...prev, ...restoreCollection(prev)};
     } catch { /* 私密瀏覽仍可進行配送。 */ }
     if (!this.prefs.audio) this.rideAudio.setEnabled(false);
   }
 
   save() {
     try { localStorage.setItem(preferenceKey,JSON.stringify(this.prefs)); } catch { /* 無法儲存時使用本次紀錄。 */ }
+  }
+  @HostListener('window:storage',['$event']) syncProgress(event:StorageEvent) {
+    if (event.key!==preferenceKey || !event.newValue) return;
+    // 另一分頁剛解鎖或換裝時，避免本頁下次儲存設定蓋掉新進度。
+    try {
+      const saved:Prefs=JSON.parse(event.newValue);
+      const collection=restoreCollection(saved);
+      if (collection.points>=this.prefs.points) Object.assign(this.prefs,collection);
+      if (Number.isSafeInteger(saved.best)) this.prefs.best=Math.max(this.prefs.best,saved.best);
+      if (Number.isSafeInteger(saved.streak)) this.prefs.streak=Math.max(this.prefs.streak,saved.streak);
+    } catch { /* 忽略不完整的存檔。 */ }
+  }
+  wear(outfit:Outfit) {
+    if(!available(outfit,this.prefs.points)) return;
+    this.prefs.outfit=outfit;
+    this.save();
+    this.panel=null;
+    if (this.mode==='pause' && this.world) {
+      this.world.dress(outfit);
+      this.world.render(this.game,0,this.prefs.tips);
+    }
+  }
+  private reward(points:number) {
+    const previous=this.rank;
+    this.prefs.points+=points;
+    if(this.rank>previous) {
+      this.unlocked=styles[this.rank-1].name;
+      this.unlockedAt=this.game.time;
+    }
+    this.save();
   }
   sound() {
     this.prefs.audio = !this.prefs.audio;
@@ -73,6 +108,7 @@ export class App implements OnDestroy {
   quality(value: Quality) {
     this.prefs.quality = value;
     this.world?.quality(value);
+    if (this.mode === 'pause') this.world?.render(this.game, 0, this.prefs.tips);
     this.save();
   }
   async screen() {
@@ -97,6 +133,7 @@ export class App implements OnDestroy {
     this.mode = 'loading';
     this.game = new Run();
     this.newRecord = false;
+    this.unlocked = '';
     try {
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       const { World } = await import('./game/world');
@@ -104,6 +141,7 @@ export class App implements OnDestroy {
       if (!this.world) this.world = new World(this.canvas.nativeElement, this.prefs.quality);
       await this.world.ready;
       if (this.destroyed) return;
+      this.world.dress(this.prefs.outfit);
       this.world.reset(this.game);
       this.world.render(this.game,0,this.prefs.tips);
       this.resume();
@@ -133,6 +171,8 @@ export class App implements OnDestroy {
     this.rideAudio.unlock();
     this.mode = 'ride';
     this.last = performance.now();
+    this.sampleStart=this.last;
+    this.frames=this.fps=0;
     this.frame = requestAnimationFrame(this.tick);
   }
   home() {
@@ -147,6 +187,7 @@ export class App implements OnDestroy {
     this.prefs.streak = Math.max(this.game.bestStreak,this.prefs.streak);
     this.save();
     if (this.prefs.loop) {
+      this.unlockedAt-=this.game.time;
       this.game=this.game.nextLap();
       this.frame=requestAnimationFrame(this.tick);
       return;
@@ -159,20 +200,36 @@ export class App implements OnDestroy {
   private tick = (now: number) => {
     if (this.mode !== 'ride') return;
     const dt = clamp((now-this.last)/1000, 0, 0.1);
+    if(this.prefs.stats) {
+      this.frames++;
+      if(now-this.sampleStart>=1000) {
+        this.fps=Math.round(1000*this.frames/(now-this.sampleStart));
+        this.frames=0;
+        this.sampleStart=now;
+      }
+    }
     this.last = now;
     const index = this.game.index;
     const steer = Number(this.held('right'))-Number(this.held('left'));
     const pace = Number(this.held('up'))-Number(this.held('down'));
     this.game.advance(dt,steer,pace);
     this.rideAudio.ride(this.game.speed);
-    if (index !== this.game.index) this.rideAudio.effect(this.game.feedback?.points ? 'hit' : 'miss');
+    if (index !== this.game.index) {
+      const points=this.game.feedback?.points ?? 0;
+      if (points) this.reward(points);
+      this.rideAudio.effect(points ? 'hit' : 'miss');
+    }
     this.world!.render(this.game,dt,this.prefs.tips);
     if (this.game.ended) this.finish();
     else this.frame = requestAnimationFrame(this.tick);
     this.cd.detectChanges();
   };
 
-  held(action:string) { return this.keys.has(action) || [...this.pointers.values()].includes(action); }
+  held(action:string) {
+    if (this.keys.has(action)) return true;
+    for (const pressed of this.pointers.values()) if (pressed===action) return true;
+    return false;
+  }
   hold(e:PointerEvent, action:string) {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId,action);

@@ -2,7 +2,7 @@ const {createServer} = require('node:http');
 const {readFile} = require('node:fs');
 const path = require('node:path');
 const root = path.resolve('dist/browser');
-const mime={'.js':'application/javascript','.svg':'image/svg+xml','.css':'text/css','.html':'text/html; charset=utf-8','.jpg':'image/jpeg','.wav':'audio/wav','.woff2':'font/woff2','.xml':'application/xml'};
+const mime={'.js':'application/javascript','.svg':'image/svg+xml','.css':'text/css','.html':'text/html; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.woff2':'font/woff2','.xml':'application/xml'};
 function serve(){
   return createServer((req,res)=>{
     const url=new URL(req.url,'http://localhost');

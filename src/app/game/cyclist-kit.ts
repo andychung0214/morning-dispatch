@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { Parts, Point, sides, vec } from './cyclist-geometry';
+import type { StyleId } from './wardrobe';
+import { costumeHead, hat } from './cyclist-wear-head';
+import { backpack, cuff, glove, outfitHips, pants, shirt, shoes, sleeves } from './cyclist-wear';
 
 const green = 0x075640, shade = 0x033b32, seam = 0x277663;
 const ink = 0x1d2330, graphite = 0x333843, black = 0x141a1f;
@@ -39,10 +42,11 @@ function lettering() {
   return mesh;
 }
 
-export function addLettering(rig: THREE.Group, body: THREE.Mesh) {
+export function addLettering(rig: THREE.Group, body: THREE.Mesh, top: StyleId = 'classic') {
   if (typeof document === 'undefined') return;
   const back = lettering();
-  body.add(back);
+  if (top === 'classic') body.add(back);
+  else back.geometry.dispose();
   for (const s of sides) {
     const decal = new THREE.PlaneGeometry(.322,.04,4,8);
     const p = decal.getAttribute('position');
@@ -61,9 +65,10 @@ export function addLettering(rig: THREE.Group, body: THREE.Mesh) {
   }
 }
 
-export function pelvis(material: THREE.Material) {
+export function pelvis(material: THREE.Material, bottom: StyleId = 'classic') {
   const m = new Parts();
-  m.form(ink,[
+  if (bottom !== 'classic') outfitHips(m,bottom);
+  else m.form(ink,[
     [-.088,.032,.024,.013],[-.079,.112,.067,.025],[-.051,.142,.104,.027],
     [.004,.156,.125,.014],[.058,.148,.113,-.019],[.098,.133,.101,-.059],
     [.132,.085,.064,-.06],[.138,.01,.01,-.07],
@@ -73,7 +78,7 @@ export function pelvis(material: THREE.Material) {
   return mesh;
 }
 
-function satchel(m: Parts) {
+export function satchel(m: Parts) {
   // 肩帶、包身、側邊滾條與黃銅扣具
   const strap: Point[] = [
     [-.126,.532,-.077],[-.115,.586,-.044],[-.115,.594,.018],
@@ -117,8 +122,7 @@ function satchel(m: Parts) {
   }
 }
 
-export function jersey(material: THREE.Material) {
-  const m = new Parts();
+export function cyclingShirt(m: Parts) {
   m.form(green,[
     [.012,.131,.097,-.001,0,shade],[.062,.157,.127,.003,0,shade],[.076,.155,.125,.003],
     [.118,.15,.119,.002],[.174,.144,.11,.003],[.22,.142,.109,.003],
@@ -133,13 +137,24 @@ export function jersey(material: THREE.Material) {
   }
   m.tube(white,[[-.062,.608,.031],[0,.608,.067],[.062,.608,.031]],.0027);
   m.tube(ink,[[0,.21,-.107],[0,.403,-.118],[0,.526,-.1],[0,.609,-.061]],.0037);
+}
+
+export function jersey(material: THREE.Material, top: StyleId = 'classic', bag: StyleId = 'classic') {
+  const m = new Parts();
+  if (top === 'classic') cyclingShirt(m);
+  else shirt(m,top);
   m.rod(skin,[0,.576,0],[0,.678,.027],.067,.061,14);
-  satchel(m);
+  if (bag === 'classic') satchel(m);
+  else backpack(m,bag);
   return m.mesh(material);
 }
 
-export function helmet(material: THREE.Material) {
+export function helmet(material: THREE.Material, head: StyleId = 'classic') {
   const m = new Parts();
+  if (head === 'shiba' || head === 'space' || head === 'duck') {
+    costumeHead(m,head);
+    return m.mesh(material);
+  }
   // 頭部朝向 -Z，顴骨、下顎及後頸用不同截面。
   m.form(tan,[
     [-.113,.018,.024,-.057,0,warm],[-.102,.041,.048,-.04,0,skin],
@@ -154,14 +169,20 @@ export function helmet(material: THREE.Material) {
     m.oval(0x392621,[s*.071,.004,.009],[.013,.049,.056]);
     m.oval(skin,[s*.079,-.033,.015],[.013,.025,.017],[.31,0,0]);
     m.oval(warm,[s*.088,-.035,.015],[.005,.015,.009]);
-    m.tube(black,[[s*.086,.011,-.033],[s*.073,-.074,-.015],[s*.055,-.102,-.026],[0,-.113,-.042]],.005);
-    m.rod(black,[s*.083,.003,.065],[s*.071,-.077,-.017],.005);
+    if (head === 'classic') {
+      m.tube(black,[[s*.086,.011,-.033],[s*.073,-.074,-.015],[s*.055,-.102,-.026],[0,-.113,-.042]],.005);
+      m.rod(black,[s*.083,.003,.065],[s*.071,-.077,-.017],.005);
+    }
     m.tube(black,[[s*.084,-.002,.021],[s*.083,-.012,-.042],[s*.048,-.015,-.087]],.005);
     m.oval(0x172936,[s*.037,-.016,-.088],[.044,.026,.015],[0,-s*.34,0]);
   }
-  m.oval(black,[0,.041,.01],[.105,.068,.141],[-.05,0,0],16);
+  if (head !== 'classic') {
+    hat(m,head);
+    return m.mesh(material);
+  }
+  m.oval(black,[0,.035,.015],[.091,.055,.12],[-.05,0,0],20);
   m.form(white,[
-    [.01,.091,.124,.014,0,coolWhite],[.021,.103,.141,.017],
+    [.007,.076,.101,.014,0,coolWhite],[.01,.091,.124,.014,0,coolWhite],[.021,.103,.141,.017],
     [.049,.109,.139,.015],[.074,.103,.13,.011],[.098,.088,.105,.009],
     [.119,.061,.075,.007],[.132,.031,.042,.005],[.136,.001,.001,.005],
   ],undefined,undefined,24);
@@ -179,8 +200,7 @@ export function helmet(material: THREE.Material) {
   return m.mesh(material);
 }
 
-export function legs(material: THREE.Material, s: number) {
-  const upper = new Parts(), lower = new Parts(), foot = new Parts();
+function cyclingShorts(upper: Parts, lower: Parts, s: number) {
   upper.form(ink,[
     [-.067,.012,.012],[-.05,.061,.065],[0,.081,.101],[.074,.083,.1],
     [.132,.081,.095],[.196,.079,.086,-.006],[.258,.073,.076,-.008],
@@ -201,7 +221,9 @@ export function legs(material: THREE.Material, s: number) {
     [.3,.032,.034,.009,0,white],[.38,.029,.032,.003,0,white],[.422,.031,.033,0,0,white],
     [.446,.033,.035,0,0,coolWhite],[.458,.026,.027,0,0,coolWhite],
   ],undefined,undefined,12);
-  // 鞋底局部原點是腳踏軸，腳踝在後上方。
+}
+
+function cleats(foot: Parts, s: number) {
   foot.block(black,[0,0,0],[.069,.017,.072],.006);
   foot.oval(black,[0,.016,.05],[.047,.014,.137],[-.035,0,0]);
   foot.oval(white,[0,.036,.044],[.049,.031,.133],[-.038,0,0],14);
@@ -210,11 +232,19 @@ export function legs(material: THREE.Material, s: number) {
   foot.block(green,[0,.048,.173],[.026,.032,.005],.002);
   foot.oval(black,[-s*.036,.074,.071],[.012,.009,.012]);
   foot.rod(coolWhite,[-.04,.056,.017],[.04,.056,.017],.009);
+}
+
+export function legs(material: THREE.Material, s: number, bottom: StyleId = 'classic', shoe: StyleId = 'classic') {
+  const upper = new Parts(), lower = new Parts(), foot = new Parts();
+  if (bottom === 'classic') cyclingShorts(upper,lower,s);
+  else pants(upper,lower,s,bottom);
+  // 鞋底局部原點是腳踏軸，腳踝在後上方。
+  if (shoe === 'classic') cleats(foot,s);
+  else shoes(foot,s,shoe);
   return { thigh:upper.mesh(material), calf:lower.mesh(material), shoe:foot.mesh(material) };
 }
 
-export function arms(material: THREE.Material) {
-  const upper = new Parts(), lower = new Parts(), hand = new Parts();
+function cyclingSleeves(upper: Parts, lower: Parts) {
   upper.form(green,[
     [-.067,.013,.011],[-.051,.051,.052],[-.016,.07,.069],
     [.026,.073,.076],[.071,.067,.073],[.126,.06,.065],[.153,.06,.064,0,0,shade],
@@ -226,14 +256,25 @@ export function arms(material: THREE.Material) {
   upper.oval(tan,[0,.31,0],[.042,.044,.044],undefined,14);
   lower.form(tan,[
     [-.021,.012,.012],[-.004,.034,.035],[.022,.041,.042],
-    [.069,.047,.047],[.117,.042,.045],[.2,.034,.036],[.257,.029,.028,0,0,skin],
-    [.268,.032,.029,0,0,ink],[.292,.031,.028,0,0,ink],[.298,.028,.027,0,0,black],
+    [.069,.047,.047],[.117,.042,.045],[.2,.034,.036],[.266,.029,.028,0,0,skin],
   ],undefined,undefined,12);
+}
+
+function halfFingerGloves(hand: Parts) {
   hand.oval(black,[0,.042,0],[.04,.057,.033]);
   hand.oval(graphite,[0,.042,.017],[.039,.035,.021]);
   hand.oval(skin,[.03,.059,-.019],[.015,.031,.014],[.4,0,-.44]);
   for (let i=0; i<4; i++) {
     hand.oval(tan,[(i-1.5)*.017,.082,-.014],[.009,.022,.011],[-.45,0,0],7);
   }
+}
+
+export function arms(material: THREE.Material, s: number, top: StyleId = 'classic', gloves: StyleId = 'classic') {
+  const upper = new Parts(), lower = new Parts(), hand = new Parts();
+  if (top === 'classic') cyclingSleeves(upper,lower);
+  else sleeves(upper,lower,s,top);
+  cuff(lower,gloves);
+  if (gloves === 'classic') halfFingerGloves(hand);
+  else glove(hand,s,gloves);
   return { upper:upper.mesh(material), lower:lower.mesh(material), hand:hand.mesh(material) };
 }

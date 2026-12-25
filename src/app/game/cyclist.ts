@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bottomBracket, buildBike, crankLength, grip, wheelRadius } from './cyclist-bike';
 import { sides, vec } from './cyclist-geometry';
 import { addLettering, arms, helmet, hipHeight, hipZ, jersey, legs, pelvis, shoulder } from './cyclist-kit';
+import type { Outfit } from './wardrobe';
 
 const { clamp, smoothstep } = THREE.MathUtils;
 
@@ -41,14 +42,11 @@ export class Cyclist {
   private readonly rig = new THREE.Group();
   private readonly bike = buildBike(this.rig);
   private readonly fabric = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.79});
-  private readonly body = jersey(this.fabric);
-  private readonly hips = pelvis(this.fabric);
-  private readonly head = helmet(this.fabric);
+  private readonly body: THREE.Mesh;
+  private readonly hips: THREE.Mesh;
+  private readonly head: THREE.Mesh;
   private readonly joint = new Joint();
-  private readonly limbs = sides.map(s => ({
-    s, ...legs(this.fabric,s), ...arms(this.fabric),
-    shoulder:vec(...shoulder(s)), grip:vec(...grip(s)), hip:vec(.085*s,0,-.009),
-  }));
+  private readonly limbs;
   private readonly ankle = vec();
   private readonly start = vec();
   private readonly wrist = vec();
@@ -56,14 +54,36 @@ export class Cyclist {
   private readonly pole = vec();
   private phase = 0;
 
-  constructor() {
+  constructor(outfit?: Outfit) {
+    this.body = jersey(this.fabric, outfit?.top, outfit?.bag);
+    this.hips = pelvis(this.fabric, outfit?.bottom);
+    this.head = helmet(this.fabric, outfit?.head);
+    this.limbs = sides.map(s => ({
+      s, ...legs(this.fabric,s,outfit?.bottom,outfit?.shoes), ...arms(this.fabric,s,outfit?.top,outfit?.gloves),
+      shoulder:vec(...shoulder(s)), grip:vec(...grip(s)), hip:vec(.085*s,0,-.009),
+    }));
     this.root.add(this.rig);
     this.rig.add(this.body,this.hips,this.head);
-    addLettering(this.rig,this.body);
+    addLettering(this.rig,this.body, outfit?.top);
     for (const limb of this.limbs) {
       this.rig.add(limb.thigh,limb.calf,limb.shoe,limb.upper,limb.lower,limb.hand);
     }
     this.update(0,0,0,0,0);
+  }
+
+  /** 僅釋放這一套騎士的資源。額外附加在 root 的陰影由場景管理。 */
+  dispose() {
+    const materials = new Set<THREE.Material>();
+    this.rig.traverse(part => {
+      if (!(part instanceof THREE.Mesh)) return;
+      part.geometry.dispose();
+      for (const material of [part.material].flat()) materials.add(material);
+    });
+    for (const material of materials) {
+      if (material instanceof THREE.MeshStandardMaterial) material.map?.dispose();
+      material.dispose();
+    }
+    this.rig.removeFromParent();
   }
 
   handPosition(side: number, output: THREE.Vector3) {

@@ -18,4 +18,9 @@
 <symbol id="left" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7" stroke-width="3"/></symbol>
 <symbol id="again" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></symbol>
 <symbol id="home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/></symbol>
+<symbol id="shirt" viewBox="0 0 24 24"><path d="M8 3a4 4 0 0 0 8 0l6.4 3.5-2.1 5.2L18 10.4V21H6V10.4l-2.3 1.3-2.1-5.2Z"/></symbol>
+<symbol id="locked" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 2.9v3"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.7"/></symbol>
+<symbol id="rotate" viewBox="0 0 24 24"><path d="M8 7C-2 8.2 0 16 12 16S26 8.2 16 7M9 13l3 3-3 3"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5M4 4l5 5m6 6 5 5"/></symbol>
 </svg>

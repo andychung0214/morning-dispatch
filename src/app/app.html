@@ -21,6 +21,7 @@
           <span>朝日速遞</span>
         </div>
         <div class="tools">
+          <button class="closet" (click)="panel='wardrobe'" aria-label="騎士衣櫃"><md-icon name="shirt"/>騎士衣櫃 <b>LV.{{rank}}</b></button>
           <button class="round" (click)="sound()" [title]="prefs.audio?'關閉音效':'開啟音效'" [attr.aria-label]="prefs.audio?'關閉音效':'開啟音效'"><md-icon [name]="prefs.audio?'sound':'mute'"/></button>
           <button class="round" (click)="panel='settings'" title="遊戲設定" aria-label="遊戲設定"><md-icon name="gear"/></button>
           @if (canFullscreen) {
@@ -56,6 +57,12 @@
         <div class="score glass"><md-icon name="cup"/><strong>{{game.score}}</strong><i></i><md-icon name="bolt"/><strong>{{game.streak}}×</strong></div>
         <button class="round" (click)="pause()" title="暫停" aria-label="暫停"><md-icon name="pause"/></button>
       </header>
+      @if (prefs.stats && resolution; as size) {
+        <div class="stats">{{size.width}} × {{size.height}}　{{fps || '…'}} FPS</div>
+      }
+      @if (unlockVisible) {
+        <div class="unlock glass" role="status"><md-icon name="shirt"/>已解鎖「{{unlocked}}」</div>
+      }
       @if (game.target && marker.visible && !game.flight) {
         <div class="target" [class.ready]="game.ready" [style.left.px]="marker.x" [style.top.px]="marker.y">
           <div><md-icon [name]="game.target.item"/>{{names[game.target.item]}}<b>{{distance}}m</b></div>
@@ -96,7 +103,9 @@
       </div>
     </section>
   }
-  @if (panel || mode === 'pause' || mode === 'result' || mode === 'failed') {
+  @if (panel === 'wardrobe') {
+    <md-wardrobe [outfit]="prefs.outfit" [points]="prefs.points" (apply)="wear($event)" (cancel)="panel=null"/>
+  } @else if (panel || mode === 'pause' || mode === 'result' || mode === 'failed') {
     <div class="overlay" (click)="panel=null">
       <section class="card" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-labelledby="dialog-title" (click)="$event.stopPropagation()">
         @if (panel) {
@@ -121,11 +130,20 @@
             <div class="choices">@for (q of qualities; track q[0]) {
               <button (click)="quality(q[0])" [attr.aria-pressed]="prefs.quality===q[0]">{{q[1]}}</button>
             }</div>
+            <small class="quality-hint">
+              @switch (prefs.quality) {
+                @case ('auto') { 桌機支援 1920 × 1080，自動調整遠景與陰影。 }
+                @case ('high') { 啟用抗鋸齒、精細陰影與遠景，建議使用硬體加速。 }
+                @case ('low') { 降低繪製負擔，適合效能較低的裝置。 }
+              }
+              @if (mode === 'pause' && resolution; as size) {<br>目前解析度 {{size.width}} × {{size.height}}}
+            </small>
             <label>介面主題</label>
             <div class="choices">@for (t of themes; track t[0]) {
               <button (click)="prefs.theme=t[0];save()" [attr.aria-pressed]="prefs.theme===t[0]"><i [class]="t[0]"></i>{{t[1]}}</button>
             }</div>
             <div>遊戲音效<button role="switch" aria-label="遊戲音效" [attr.aria-checked]="prefs.audio" (click)="sound()"></button></div>
+            <div>顯示解析度與 FPS<button role="switch" aria-label="顯示解析度與 FPS" [attr.aria-checked]="prefs.stats" (click)="prefs.stats=!prefs.stats;save()"></button></div>
             <div>投擲時機輔助<button role="switch" aria-label="投擲時機輔助" [attr.aria-checked]="prefs.tips" (click)="prefs.tips=!prefs.tips;save()"></button></div>
             <div>連續配送<button role="switch" aria-label="連續配送" [attr.aria-checked]="prefs.loop" (click)="prefs.loop=!prefs.loop;save()"></button></div>
             <small>開啟後每 18 戶結算一次，自動接續下一趟。</small>
@@ -135,6 +153,7 @@
           <h2 id="dialog-title">配送暫停</h2>
           <div class="menu">
             <button class="primary" (click)="resume()"><md-icon name="play"/>繼續配送</button>
+            <button matButton (click)="panel='wardrobe'"><md-icon name="shirt"/>騎士衣櫃</button>
             <button matButton (click)="start()"><md-icon name="again"/>重新開始</button>
             <button matButton (click)="panel='settings'"><md-icon name="gear"/>遊戲設定</button>
             <button matButton (click)="panel='help'"><md-icon name="pad"/>玩法說明</button>
@@ -150,6 +169,8 @@
           </div>
           <div class="menu">
             <button class="primary" (click)="start()"><md-icon name="again"/>再騎一次</button>
+            @if (unlocked) {<strong class="unlocked">已解鎖「{{unlocked}}」</strong>}
+            <button matButton (click)="panel='wardrobe'"><md-icon name="shirt"/>騎士衣櫃 · LV.{{rank}} · 累計 {{prefs.points}} 分</button>
             <button matButton (click)="home()">回到首頁</button>
           </div>
         } @else {

@@ -9,6 +9,8 @@ import { firstStop, spacing, mailboxX, lapLength, type Stop } from './run';
 
 import { bend, yaw } from './path';
 import { coast } from './coast';
+import { detailLevels, type Detail } from './graphics';
+import { SceneryBatches } from './graphics-batches';
 
 // 沿道路中心線建立帶狀網格。地面與路緣在彎道處共用同一組取樣點。
 function strip(x1:number,x2:number,y1:number,y2:number,material:T.Material,repeat=1) {
@@ -60,7 +62,7 @@ function sea() {
   }
   const t=new T.CanvasTexture(c);
   t.wrapS=t.wrapT=T.RepeatWrapping; t.colorSpace=T.SRGBColorSpace;
-  t.repeat.set(12,36); t.anisotropy=8;
+  t.anisotropy=2;
   const material = new T.ShaderMaterial({
     uniforms: { ripples:{value:t}, time:{value:0} },
     vertexShader:`
@@ -90,6 +92,7 @@ function sea() {
   });
   material.addEventListener('dispose',()=>t.dispose());
   const ocean = new T.Mesh(new T.PlaneGeometry(460,1200),material);
+  ocean.renderOrder=1;
   ocean.rotation.x=-Math.PI/2; ocean.position.set(-225,-5,-250);
   return ocean;
 }
@@ -98,9 +101,10 @@ export class Shore {
   readonly root = new T.Group();
   private readonly blocks: {at:number;group:T.Group;opening?:boolean;restart?:boolean}[] = [];
   private readonly ocean = sea();
+  private readonly batches:SceneryBatches;
 
   constructor(stops: Stop[]) {
-    const road=new T.MeshStandardMaterial({map:asphalt(),roughness:.87});
+    const road=new T.MeshLambertMaterial({map:asphalt()});
     const walk=new T.MeshLambertMaterial({map:paving()});
     const curb=new T.MeshLambertMaterial({color:0xb1aa9a,side:T.DoubleSide});
     const grass=new T.MeshLambertMaterial({color:0x63713a});
@@ -178,6 +182,7 @@ export class Shore {
         this.root.add(repeat);
       }
     }
+    this.batches=new SceneryBatches(this.root,this.blocks);
   }
 
   private connect(model:T.Object3D,s:number,length:number) {
@@ -185,12 +190,13 @@ export class Shore {
     model.rotation.y=-Math.atan2(dx,length);
     model.scale.z=Math.hypot(length,dx)/length;
   }
-  update(s:number,time:number,low:boolean,lap:number) {
+  update(s:number,time:number,detail:Detail,lap:number) {
     this.ocean.material.uniforms['time'].value=time;
     for (const block of this.blocks) {
-      const distance=block.at-s;
-      block.group.visible=distance>=-24 && distance<(low?94:129)
+      const distance=block.at-Math.floor(s);
+      block.group.visible=distance>=-24 && distance<detailLevels[detail].distance
         && !(block.opening && lap>1) && !(block.restart && lap===1);
     }
+    this.batches.update(s,detail);
   }
 }

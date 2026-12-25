@@ -9,6 +9,7 @@ export default defineConfig({
   timeout: 60000,
   use: {
     baseURL,
+    channel: 'chromium',
     viewport: { width: 1280, height: 720 },
     launchOptions: { args: ['--enable-unsafe-swiftshader'] },
     screenshot: 'only-on-failure',

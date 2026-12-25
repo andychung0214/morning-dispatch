@@ -4,20 +4,21 @@
     <h2 id="closet-heading"><md-icon name="shirt"/>騎士衣櫃</h2>
     <button class="close" aria-label="關閉" (click)="cancel.emit()"><md-icon name="close"/></button>
   </header>
-  <div class="studio">
+  <div class="studio" [class.bike-preview]="category==='bike' && detail">
     <div class="lights"></div>
     <div class="caption" aria-live="polite">
+      @if (category==='bike') {<small>公路車塗裝</small>}
       @if (blocked) {<small><md-icon name="locked"/>試穿中</small>}
       <strong>{{name}}</strong>
     </div>
-    @if (!detail) {<div class="ground"></div>}
-    <canvas #preview [class.detail]="detail" aria-label="騎士 3D 試穿預覽" (pointerdown)="begin($event)" (pointermove)="move($event)"
+    @if (!detail || category==='bike') {<div class="ground"></div>}
+    <canvas #preview [class.detail]="detail" [attr.aria-label]="category==='bike'?'公路車 3D 塗裝預覽':'騎士 3D 試穿預覽'" (pointerdown)="begin($event)" (pointermove)="move($event)"
       (pointerup)="end($event)" (lostpointercapture)="end($event)" (pointercancel)="end($event)"></canvas>
     @if (!ready) {
       <div class="waiting" role="status">{{failed?'請啟用 WebGL 2 以檢視試穿效果':'載入騎士模型中…'}}</div>
     }
     @if (category!=='set') {
-      <button class="zoom" (click)="zoom()"><md-icon name="expand"/>{{detail?'全身':'特寫'}}</button>
+      <button class="zoom" (click)="zoom()"><md-icon name="expand"/>{{detail?'全身':category==='bike'?'看車':'特寫'}}</button>
     }
     <div class="spin">
       <button aria-label="向左旋轉" (click)="turn(-1)"><md-icon name="left"/></button>
@@ -36,28 +37,42 @@
         <div class="bar"><div [style.width.%]="progress"></div></div>
       </div>
     </div>
-    <nav aria-label="造型部位">
+    <nav aria-label="騎士造型與公路車">
       @for (tab of tabs; track tab) {
         <button [attr.aria-pressed]="category===tab" (click)="changeTab(tab)">{{categories[tab]}}</button>
       }
     </nav>
-    <div class="pieces">
-      @for (style of styles; track style.id) {
-        @let label = category==='set'?style.name:style[category];
-        @let locked = points()<style.threshold;
-        <button [class.locked]="locked" [style.--color]="style.color" [attr.aria-pressed]="style.id===selected"
-          [attr.aria-label]="label+(locked?'，累計 '+style.threshold+' 分解鎖':active===style.id?'，已裝備':'')"
-          (click)="select(style)">
-          <img [src]="'wardrobe/'+category+'-'+style.id+'.webp'" alt="" draggable="false"/>
-          <span class="label">{{label}}</span>
-          @if (locked) {
-            <span class="threshold"><md-icon name="locked"/>{{number.format(style.threshold)}}</span>
-          } @else if (active===style.id) {
-            <span class="worn"><md-icon name="check"/>已裝備</span>
-          }
-        </button>
-      }
-    </div>
+    @if (category==='bike') {
+      <div class="pieces paints">
+        @for (color of bikeColors; track color) {
+          @let finish = bikePaints[color];
+          <button [style.--color]="finish.swatch" [attr.aria-pressed]="color===paint"
+            [attr.aria-label]="finish.name+(color===active?'，已裝備':'')" (click)="repaint(color)">
+            <img [src]="'wardrobe/bike-'+color+'.webp'" alt="" draggable="false"/>
+            <span class="label"><i></i>{{finish.name}}</span>
+            @if (color===active) {<span class="worn"><md-icon name="check"/>已裝備</span>}
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="pieces">
+        @for (style of styles; track style.id) {
+          @let label = category==='set'?style.name:style[category];
+          @let locked = points()<style.threshold;
+          <button [class.locked]="locked" [style.--color]="style.color" [attr.aria-pressed]="style.id===selected"
+            [attr.aria-label]="label+(locked?'，累計 '+style.threshold+' 分解鎖':active===style.id?'，已裝備':'')"
+            (click)="select(style)">
+            <img [src]="'wardrobe/'+category+'-'+style.id+'.webp'" alt="" draggable="false"/>
+            <span class="label">{{label}}</span>
+            @if (locked) {
+              <span class="threshold"><md-icon name="locked"/>{{number.format(style.threshold)}}</span>
+            } @else if (active===style.id) {
+              <span class="worn"><md-icon name="check"/>已裝備</span>
+            }
+          </button>
+        }
+      </div>
+    }
     <div class="actions">
       <button class="reset" (click)="reset()"><md-icon name="again"/>還原</button>
       <button class="confirm" (click)="save()" [disabled]="blocked">

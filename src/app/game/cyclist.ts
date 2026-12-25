@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bottomBracket, buildBike, crankLength, grip, wheelRadius } from './cyclist-bike';
 import { sides, vec } from './cyclist-geometry';
 import { addLettering, arms, helmet, hipHeight, hipZ, jersey, legs, pelvis, shoulder } from './cyclist-kit';
-import type { Outfit } from './wardrobe';
+import { defaultBikeColor, type BikeColor, type Outfit } from './wardrobe';
 
 const { clamp, smoothstep } = THREE.MathUtils;
 
@@ -40,7 +40,10 @@ class Joint {
 export class Cyclist {
   readonly root = new THREE.Group();
   private readonly rig = new THREE.Group();
-  private readonly bike = buildBike(this.rig);
+  private readonly bikeRoot = new THREE.Group();
+  private readonly person = new THREE.Group();
+  private readonly bike;
+  private readonly frameInk;
   private readonly fabric = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.79});
   private readonly body: THREE.Mesh;
   private readonly hips: THREE.Mesh;
@@ -54,7 +57,8 @@ export class Cyclist {
   private readonly pole = vec();
   private phase = 0;
 
-  constructor(outfit?: Outfit) {
+  constructor(outfit?: Outfit, bikeColor:BikeColor=defaultBikeColor) {
+    this.bike=buildBike(this.bikeRoot,bikeColor);
     this.body = jersey(this.fabric, outfit?.top, outfit?.bag);
     this.hips = pelvis(this.fabric, outfit?.bottom);
     this.head = helmet(this.fabric, outfit?.head);
@@ -63,12 +67,23 @@ export class Cyclist {
       shoulder:vec(...shoulder(s)), grip:vec(...grip(s)), hip:vec(.085*s,0,-.009),
     }));
     this.root.add(this.rig);
-    this.rig.add(this.body,this.hips,this.head);
-    addLettering(this.rig,this.body, outfit?.top);
+    this.rig.add(this.bikeRoot,this.person);
+    this.person.add(this.body,this.hips,this.head);
+    this.frameInk=addLettering(this.bikeRoot,this.body, outfit?.top);
+    this.repaint(bikeColor);
     for (const limb of this.limbs) {
-      this.rig.add(limb.thigh,limb.calf,limb.shoe,limb.upper,limb.lower,limb.hand);
+      this.person.add(limb.thigh,limb.calf,limb.shoe,limb.upper,limb.lower,limb.hand);
     }
     this.update(0,0,0,0,0);
+  }
+
+  repaint(color:BikeColor) {
+    this.bike.repaint(color);
+    this.frameInk?.color.setHex(color==='yellow' ? 0x202722 : 0xffffff);
+  }
+
+  showBikeOnly(only:boolean) {
+    this.person.visible=!only;
   }
 
   /** 僅釋放這一套騎士的資源。額外附加在 root 的陰影由場景管理。 */

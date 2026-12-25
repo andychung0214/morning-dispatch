@@ -18,7 +18,7 @@ header { grid-column:1/-1; justify-content:space-between; padding:16px var(--gut
 h2 { margin:0; font-size:clamp(20px,1.8vw,28px); letter-spacing:.11em; gap:12px; md-icon{color:$gold;width:1.15em;} }
 .close,.zoom,.spin button {background:#102a24a6;border:1px solid #fff4;border-radius:50%; width:40px;height:40px; font-size:14px; }
 .studio {
-  position:relative;isolation:isolate;overflow:hidden;
+  position:relative;isolation:isolate;overflow:hidden;container-type:size;
   background:linear-gradient(162deg,#ceeddb,#a8cabb 50%,#6a9688 72%,#a9c6b0 92%);
 }
 .lights {position:absolute;inset:0; z-index:-1; background:
@@ -26,6 +26,7 @@ h2 { margin:0; font-size:clamp(20px,1.8vw,28px); letter-spacing:.11em; gap:12px;
   linear-gradient(140deg,transparent 19%,#fff2 19%,#fff0 39%,transparent 40%,#fff1 40%,transparent 52%);}
 .ground {position:absolute;left:5%;right:5%;bottom:10%;height:19%;z-index:-1;
   border-radius:50%; background:radial-gradient(ellipse,#21453873,transparent 66%);border:1px solid #f4fff35c;}
+.bike-preview .ground {bottom:calc(50% - min(27cqw, 33cqh) - 8%); height:16%;}
 canvas {position:absolute;width:100%;height:84%;top:7%;left:0;cursor:grab;touch-action:none; &:active{cursor:grabbing;} }
 canvas.detail {top:0;height:100%;}
 .caption { color:#102b21; position:absolute;top:4%;left:6%; z-index:1;pointer-events:none;
@@ -50,7 +51,7 @@ canvas.detail {top:0;height:100%;}
 .bar { height:6px;overflow:hidden;background:#ffffff26;border-radius:6px;margin-top:8px;div{background:$gold;height:100%;}}
 nav {
   justify-content:space-between; border-bottom:1px solid #ffffff26;
-  button { padding:8px 2px 12px; width:13%; color:#d2dbd5; font-size:clamp(14px,1.12vw,18px); font-weight:800;letter-spacing:.06em; border-bottom:3px solid transparent;
+  button { padding:8px 2px 12px; width:12.5%; white-space:nowrap; color:#d2dbd5; font-size:clamp(14px,1.12vw,18px); font-weight:800;letter-spacing:.06em; border-bottom:3px solid transparent;
     &[aria-pressed=true]{color:$gold;border-color:$gold;}}
 }
 .pieces {flex:1;min-height:0; display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;
@@ -67,6 +68,16 @@ nav {
   md-icon { width:14px;height:14px; }
 }
 .worn {font:800 12px/1.25 sans-serif; color:#162c18;background:$gold;}
+.pieces.paints {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  --label-height:max(20%,21px);
+  button {background:linear-gradient(155deg,#f3f4e9,color-mix(in srgb,var(--color) 32%,#dfeae4) 75%);}
+  button[aria-pressed=true]::after {content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px $gold;}
+  img {width:95%;height:calc(94% - var(--label-height));bottom:var(--label-height);}
+  .label {display:flex;align-items:center;justify-content:center;gap:8px;
+    background:#0b241ff2;padding:0;height:var(--label-height);}
+  i {width:1em;height:1em;border-radius:50%;background:var(--color);border:1px solid #fff7;}
+}
 .actions {
   gap:12px;
   button {height:52px; border-radius:10px;letter-spacing:.08em;font-weight:900; font-size:17px; md-icon{width:1.18em;} }
@@ -75,7 +86,8 @@ nav {
 }
 @media(hover:hover){
   .pieces button:hover { border-color:#ffda45ba; img{opacity:1;filter:none;} }
-  .close:hover,.spin button:hover,.reset:hover,.zoom:hover {background:#ffffff30;}
+  .close:hover,.spin button:hover,.reset:hover {background:#ffffff30;}
+  .zoom:hover {background:#102a24e6;}
   .confirm:enabled:hover {filter:brightness(1.08);}
   nav button:hover {color:white;}
 }
@@ -112,6 +124,8 @@ nav {
   .level strong {font-size:22px;}
   .caption strong{font-size:14px;}
   .zoom {font-size:11px;height:32px;}
+  nav button {font-size:12px;letter-spacing:0;}
+  .bike-preview .spin {right:5px;bottom:4px;button{width:29px;height:29px;}}
   .pieces .label {font-size:11px;}
   .actions button {height:38px;}
 }

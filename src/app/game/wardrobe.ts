@@ -1,10 +1,21 @@
 export const slots = ['head', 'top', 'bottom', 'gloves', 'shoes', 'bag'] as const;
 export type Slot = typeof slots[number];
 export type Category = 'set' | Slot;
+export type WardrobeTab = Category | 'bike';
 export type Outfit = Record<Slot, StyleId>;
 export const categories: Record<Category,string> = {
   set:'套裝', head:'頭部', top:'上衣', bottom:'下身', gloves:'手套', shoes:'鞋襪', bag:'背包'
 };
+
+export const bikePaints = {
+  forest: { name:'森林綠', base:0x086044, light:0x28845c, swatch:'#12815a' },
+  wine:   { name:'酒紅色', base:0x951d3e, light:0xc83e56, swatch:'#ae2347' },
+  blue:   { name:'倫敦藍', base:0x15547e, light:0x348ab4, swatch:'#206e9c' },
+  yellow: { name:'聰穎黃', base:0xffca09, light:0xffe44b, swatch:'#ffca09' }
+} as const;
+export type BikeColor = keyof typeof bikePaints;
+export const bikeColors = Object.keys(bikePaints) as BikeColor[];
+export const defaultBikeColor:BikeColor = 'forest';
 
 export const styles = [
   { id:'classic', name:'森林車手', threshold:0, color:'#75c69f',
@@ -39,7 +50,8 @@ export function level(points:number):number {
 export function available(outfit:Outfit,points:number):boolean {
   return slots.every(key=>styles.some(s=>s.id===outfit[key] && points>=s.threshold));
 }
-export interface Collection { points:number; outfit:Outfit; }
+export interface Appearance { outfit:Outfit; bikeColor:BikeColor; }
+export interface Collection extends Appearance { points:number; }
 
 // 舊版只留下單趟最高分，以該分數作為首次累計的起點。
 export function restoreCollection(value:Partial<Collection> & {best?: number}): Collection {
@@ -50,5 +62,6 @@ export function restoreCollection(value:Partial<Collection> & {best?: number}): 
     const id=value.outfit?.[key];
     if (id && styles.some(s=>s.id===id && s.threshold<=points)) outfit[key]=id;
   }
-  return {points,outfit};
+  const bikeColor=bikeColors.find(id=>id===value.bikeColor) ?? defaultBikeColor;
+  return {points,outfit,bikeColor};
 }

@@ -42,9 +42,10 @@ function lettering() {
   return mesh;
 }
 
-export function addLettering(rig: THREE.Group, body: THREE.Mesh, top: StyleId = 'classic') {
+export function addLettering(bike: THREE.Group, body: THREE.Mesh, top: StyleId = 'classic') {
   if (typeof document === 'undefined') return;
   const back = lettering();
+  const frameInk=top==='classic' ? back.material.clone() : back.material;
   if (top === 'classic') body.add(back);
   else back.geometry.dispose();
   for (const s of sides) {
@@ -56,13 +57,14 @@ export function addLettering(rig: THREE.Group, body: THREE.Mesh, top: StyleId = 
       p.setZ(i,Math.sqrt(radius*radius-y*y)+.0006);
     }
     decal.computeVertexNormals();
-    const mesh = new THREE.Mesh(decal, back.material);
+    const mesh = new THREE.Mesh(decal, frameInk);
     const right = vec(0,.394*s,-.497*s).normalize();
     const front = vec(s,0,0);
     mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,vec().crossVectors(front,right),front));
     mesh.position.set(0,.471,-.1505);
-    rig.add(mesh);
+    bike.add(mesh);
   }
+  return frameInk;
 }
 
 export function pelvis(material: THREE.Material, bottom: StyleId = 'classic') {

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { Parts, Point, sides } from './cyclist-geometry';
+import { bikePaints, defaultBikeColor, type BikeColor } from './wardrobe';
 
 const black = 0x161b1c, tire = 0x212323, rubber = 0x2c3031;
 const alloy = 0xadb4b3, steel = 0x69767b, carbon = 0x30373c;
-const forest = 0x086044, light = 0x28845c, ivory = 0xfff6d8, brass = 0xc49655;
+const ivory = 0xfff6d8, brass = 0xc49655;
 export const wheelRadius = .34, crankLength = .171;
 export const bottomBracket: Point = [0, .274, .098];
 export const grip = (s: number): Point => [s * .207, .885, -.538];
@@ -57,27 +58,28 @@ function wheel(rear: boolean, material: THREE.Material) {
   return mesh;
 }
 
-function frame(material: THREE.Material) {
+function frame(material: THREE.Material, color:BikeColor) {
+  const {base,light}=bikePaints[color];
   const m = new Parts();
   const seat: Point = [0,.745,.236], head: Point = [0,.798,-.356], crown: Point = [0,.668,-.399];
-  m.rod(forest, bottomBracket, seat, .026, .019, 12);
+  m.rod(base, bottomBracket, seat, .026, .019, 12);
   m.rod(light, seat, head, .017, .023, 12);
-  m.rod(forest, bottomBracket, crown, .034, .028, 12);
-  m.rod(forest, crown, head, .031, .029, 12);
-  m.oval(forest, bottomBracket, [.042,.032,.038]);
-  m.oval(forest, head, [.029,.015,.03]);
-  m.oval(forest, seat, [.019,.015,.022]);
+  m.rod(base, bottomBracket, crown, .034, .028, 12);
+  m.rod(base, crown, head, .031, .029, 12);
+  m.oval(base, bottomBracket, [.042,.032,.038]);
+  m.oval(base, head, [.029,.015,.03]);
+  m.oval(base, seat, [.019,.015,.022]);
   m.rod(black, [-.048,.274,.098],[.048,.274,.098],.022);
   for (const s of sides) {
     const rear: Point = [s*.067,.34,.51], front: Point = [s*.053,.34,-.51];
-    m.tube(forest,[[s*.019,.274,.098],[s*.053,.297,.24],rear],.012,6,8);
-    m.rod(forest,[s*.011,.697,.222],rear,.012,.009,8);
+    m.tube(base,[[s*.019,.274,.098],[s*.053,.297,.24],rear],.012,6,8);
+    m.rod(base,[s*.011,.697,.222],rear,.012,.009,8);
     m.rod(ivory,[s*.04,.512,.37],[s*.043,.49,.388],.011,.0108);
-    m.oval(forest,rear,[.009,.018,.021]);
-    m.tube(forest, [crown,[s*.041,.628,-.413],[s*.048,.448,-.472],front],.017,9,8);
+    m.oval(base,rear,[.009,.018,.021]);
+    m.tube(base, [crown,[s*.041,.628,-.413],[s*.048,.448,-.472],front],.017,9,8);
     m.rod(ivory,[s*.049,.446,-.473],[s*.05,.411,-.486],.0178,.0178);
     m.rod(brass,[s*.05,.407,-.488],[s*.05,.399,-.49],.018,.018);
-    m.oval(forest,front,[.017,.019,.019]);
+    m.oval(base,front,[.017,.019,.019]);
     for (const z of [.51,-.51]) m.oval(alloy,[s*(z>0 ? .076 : .067),.34,z],[.005,.01,.01]);
   }
   m.block(black,[-.045,.394,.472],[.032,.059,.032],.008,[.64,0,0]);
@@ -86,7 +88,7 @@ function frame(material: THREE.Material) {
   // 水壺與壺架
   m.form(ivory,[
     [0,.002,.002],[.003,.031,.031],[.01,.035,.035],[.122,.035,.035],
-    [.125,.035,.035,0,0,forest],[.141,.032,.032,0,0,forest],
+    [.125,.035,.035,0,0,base],[.141,.032,.032,0,0,base],
     [.151,.029,.029],[.164,.034,.034],[.172,.032,.032],
     [.174,.031,.031,0,0,black],[.182,.03,.03,0,0,black],
     [.192,.009,.009,0,0,carbon],[.204,.009,.009,0,0,black],
@@ -148,9 +150,18 @@ function crankset(material: THREE.Material) {
   return mesh;
 }
 
-export function buildBike(parent: THREE.Group) {
+export function buildBike(parent: THREE.Group, color:BikeColor=defaultBikeColor) {
   const finish = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .15 });
   const front = wheel(false,finish), rear = wheel(true,finish), crank = crankset(finish);
-  parent.add(frame(finish),front,rear,crank);
-  return {front,rear,crank};
+  const chassis=frame(finish,color);
+  parent.add(chassis,front,rear,crank);
+  function repaint(next:BikeColor) {
+    if(color===next) return;
+    // 保留輪組與曲柄的旋轉角度，讓暫停換色前後的踩踏動作連續。
+    const {geometry}=frame(finish,next);
+    chassis.geometry.dispose();
+    chassis.geometry=geometry;
+    color=next;
+  }
+  return {front,rear,crank,repaint};
 }

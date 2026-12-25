@@ -5,7 +5,7 @@ const { mkdirSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 
-function drawWardrobe({ T, Cyclist, Parts, kit, wear, styles, categories, setOf }) {
+function drawWardrobe({ T, Cyclist, Parts, kit, wear, styles, categories, setOf, bikeColors }) {
   const width = 320;
   const renderer = new T.WebGLRenderer({ antialias:true, alpha:true });
   renderer.setSize(width * 2, width * 2);
@@ -110,7 +110,7 @@ function drawWardrobe({ T, Cyclist, Parts, kit, wear, styles, categories, setOf 
 
   function draw(group, category) {
     const views = {
-      set:[.55,.04,-1], head:[.74,.16,-1], top:[.38,.14,-1],
+      set:[.55,.04,-1], head:[.74,.16,-1], top:[.38,.14,-1], bike:[1,.08,-.18],
       bottom:[.46,.21,1], gloves:[.08,.42,1], shoes:[.93,.68,-.73], bag:[.51,.36,1],
     };
     camera.position.set(...views[category]).normalize().multiplyScalar(3);
@@ -131,13 +131,14 @@ function drawWardrobe({ T, Cyclist, Parts, kit, wear, styles, categories, setOf 
     const half = portrait ? size.x*.56 : Math.max(size.x,size.y)*.54;
     camera.left=center.x-half;
     camera.right=center.x+half;
-    camera.top=portrait ? box.max.y+half*.09 : center.y+half;
-    camera.bottom=camera.top-2*half;
+    const halfHeight=half*output.height/output.width;
+    camera.top=portrait ? box.max.y+half*.09 : center.y+halfHeight;
+    camera.bottom=camera.top-2*halfHeight;
     camera.updateProjectionMatrix();
     scene.add(group);
     renderer.render(scene,camera);
-    ctx.clearRect(0,0,width,width);
-    ctx.drawImage(renderer.domElement,0,0,width,width);
+    ctx.clearRect(0,0,output.width,output.height);
+    ctx.drawImage(renderer.domElement,0,0,output.width,output.height);
     scene.remove(group);
     for (const mesh of group.children) if(mesh.material===fabric)mesh.geometry.dispose();
     return output.toDataURL('image/webp',.94);
@@ -160,6 +161,17 @@ function drawWardrobe({ T, Cyclist, Parts, kit, wear, styles, categories, setOf 
     });
     rider.dispose();
   });
+  output.width=480;
+  output.height=288;
+  ctx.imageSmoothingQuality='high';
+  renderer.setSize(output.width*2,output.height*2);
+  const rider=new Cyclist();
+  for (const color of bikeColors) {
+    rider.repaint(color);
+    files['bike-'+color]=draw(rider.bikeRoot,'bike');
+  }
+  rider.rig.add(rider.bikeRoot);
+  rider.dispose();
   renderer.dispose();
   return { files, sheet:catalog.toDataURL('image/png') };
 }
@@ -174,8 +186,8 @@ async function main() {
         import { Parts } from './cyclist-geometry';
         import * as kit from './cyclist-kit';
         import * as wear from './cyclist-wear';
-        import { styles, categories, setOf } from './wardrobe';
-        window.models = { T, Cyclist, Parts, kit, wear, styles, categories, setOf };
+        import { styles, categories, setOf, bikeColors } from './wardrobe';
+        window.models = { T, Cyclist, Parts, kit, wear, styles, categories, setOf, bikeColors };
       `,
     },
     bundle:true, write:false,

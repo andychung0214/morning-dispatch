@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { Cyclist } from './cyclist';
-import type { Category, Outfit } from './wardrobe';
+import type { BikeColor, WardrobeTab, Outfit } from './wardrobe';
 
 type View = { y:number; z:number; span:number; angle:number };
-const views:Record<Category, View> = {
+const views:Record<WardrobeTab, View> = {
   set:    {y:.94, z:0, span:2.16, angle:2.12},
+  bike:   {y:.51, z:0, span:1.86, angle:1.82},
   head:   {y:1.63, z:-.27, span:.85, angle:2.54},
   top:    {y:1.31, z:-.07, span:1.06, angle:2.37},
   bottom: {y:.75, z:.10, span:1.17, angle:1.25},
@@ -36,18 +37,24 @@ export class Studio {
     this.observer.observe(canvas);
   }
 
-  dress(outfit:Outfit) {
+  dress(outfit:Outfit, bikeColor:BikeColor) {
     if (this.model) {
       this.scene.remove(this.model.root);
       this.model.dispose();
     }
-    this.model=new Cyclist(outfit);
+    this.model=new Cyclist(outfit,bikeColor);
+    this.model.showBikeOnly(this.view===views.bike);
     this.model.update(.067,5,0,0,0);
     this.scene.add(this.model.root);
     this.draw();
   }
-  focus(category:Category) {
+  repaint(color:BikeColor) {
+    this.model?.repaint(color);
+    this.draw();
+  }
+  focus(category:WardrobeTab) {
     this.view=views[category];
+    this.model?.showBikeOnly(category==='bike');
     this.angle=this.view.angle;
     this.draw();
   }
@@ -65,7 +72,7 @@ export class Studio {
       if(current.x!==w || current.y!==h) this.renderer.setSize(w,h,false);
       const aspect=w/h;
       const {y,z,span}=this.view;
-      const top=span*.5/Math.min(aspect,1);
+      const top=this.view===views.bike ? Math.max(.77,span*.5/aspect) : span*.5/Math.min(aspect,1);
       Object.assign(this.camera,{left:-top*aspect,right:top*aspect,top,bottom:-top});
       this.camera.position.set(Math.sin(this.angle)*5, y+.84, z+Math.cos(this.angle)*5);
       this.camera.lookAt(0,y,z);

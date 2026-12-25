@@ -104,7 +104,7 @@
     </section>
   }
   @if (panel === 'wardrobe') {
-    <md-wardrobe [outfit]="prefs.outfit" [points]="prefs.points" (apply)="wear($event)" (cancel)="panel=null"/>
+    <md-wardrobe [outfit]="prefs.outfit" [bikeColor]="prefs.bikeColor" [points]="prefs.points" (apply)="wear($event)" (cancel)="panel=null"/>
   } @else if (panel || mode === 'pause' || mode === 'result' || mode === 'failed') {
     <div class="overlay" (click)="panel=null">
       <section class="card" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-labelledby="dialog-title" (click)="$event.stopPropagation()">

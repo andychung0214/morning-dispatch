@@ -7,7 +7,7 @@ import type { World } from './game/world';
 import type { Quality } from './game/graphics';
 import { Icon } from './icon';
 import { Wardrobe } from './wardrobe';
-import { available, level, restoreCollection, styles, type Collection, type Outfit } from './game/wardrobe';
+import { available, level, restoreCollection, styles, type Appearance, type Collection } from './game/wardrobe';
 
 type Mode = 'home' | 'loading' | 'ride' | 'pause' | 'result' | 'failed';
 type Panel = 'help' | 'settings' | 'wardrobe' | null;
@@ -81,13 +81,14 @@ export class App implements OnDestroy {
       if (Number.isSafeInteger(saved.streak)) this.prefs.streak=Math.max(this.prefs.streak,saved.streak);
     } catch { /* 忽略不完整的存檔。 */ }
   }
-  wear(outfit:Outfit) {
+  wear({outfit,bikeColor}:Appearance) {
     if(!available(outfit,this.prefs.points)) return;
     this.prefs.outfit=outfit;
+    this.prefs.bikeColor=bikeColor;
     this.save();
     this.panel=null;
     if (this.mode==='pause' && this.world) {
-      this.world.dress(outfit);
+      this.world.dress(outfit,bikeColor);
       this.world.render(this.game,0,this.prefs.tips);
     }
   }
@@ -141,7 +142,7 @@ export class App implements OnDestroy {
       if (!this.world) this.world = new World(this.canvas.nativeElement, this.prefs.quality);
       await this.world.ready;
       if (this.destroyed) return;
-      this.world.dress(this.prefs.outfit);
+      this.world.dress(this.prefs.outfit,this.prefs.bikeColor);
       this.world.reset(this.game);
       this.world.render(this.game,0,this.prefs.tips);
       this.resume();

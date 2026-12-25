@@ -146,6 +146,8 @@ test('桌機以原生 1080p 配送，首戶命中立即解鎖，暫停中套用�
   const dialog = await openWardrobe(page);
   await expect(dialog.locator('.level')).toContainText('累計 ' + (450 + earned) + ' 分');
   await dialog.getByRole('button', { name: '街頭假日', exact: true }).click();
+  await dialog.getByRole('button', { name: '車色', exact: true }).click();
+  await dialog.getByRole('button', { name: '聰穎黃', exact: true }).click();
   await dialog.getByRole('button', { name: '套用造型' }).click();
   await page.getByRole('button', { name: '繼續配送' }).click();
   await expect(page.locator('.route b')).toHaveText('1');
@@ -154,6 +156,8 @@ test('桌機以原生 1080p 配送，首戶命中立即解鎖，暫停中套用�
   await page.reload();
   await openWardrobe(page);
   await expect(dialog.getByRole('button', { name: '街頭假日，已裝備' })).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: '車色', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: '聰穎黃，已裝備' })).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.locator('.level')).toContainText('累計 ' + (450 + earned) + ' 分');
   expect(errors).toEqual([]);
 });

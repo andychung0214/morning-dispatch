@@ -4,7 +4,7 @@ import { Run, clamp, damp, mailboxX } from './run';
 import { Shore } from './shore';
 import { bend, yaw } from './path';
 import { parcel } from './post';
-import { setOf, slots, type Outfit } from './wardrobe';
+import { setOf, slots, type BikeColor, type Outfit } from './wardrobe';
 import { bufferSize, DetailController, detailLevels, type Quality } from './graphics';
 
 const V = T.Vector3;
@@ -110,9 +110,12 @@ export class World {
     return {width:this.canvas.width,height:this.canvas.height};
   }
 
-  dress(outfit:Outfit) {
-    if (slots.every(key=>this.outfit[key]===outfit[key])) return;
-    const next=new Cyclist(outfit);
+  dress(outfit:Outfit,bikeColor:BikeColor) {
+    if (slots.every(key=>this.outfit[key]===outfit[key])) {
+      this.rider.repaint(bikeColor);
+      return;
+    }
+    const next=new Cyclist(outfit,bikeColor);
     next.root.add(this.contact);
     this.rider.root.removeFromParent();
     this.rider.dispose();

@@ -1,9 +1,9 @@
-import { available, equipped, level, restoreCollection, setOf, slots, tryOn } from '../src/app/game/wardrobe';
+import { available, bikeColors, equipped, level, restoreCollection, setOf, slots, tryOn } from '../src/app/game/wardrobe';
 
 describe('造型解鎖', () => {
   test('新玩家可使用全套森林車手', () => {
     const starter = restoreCollection({});
-    expect(starter).toEqual({ points: 0, outfit: setOf('classic') });
+    expect(starter).toEqual({ points: 0, outfit: setOf('classic'), bikeColor:'forest' });
     expect(level(starter.points)).toBe(1);
     expect(available(starter.outfit, starter.points)).toBe(true);
   });
@@ -45,10 +45,20 @@ describe('造型解鎖', () => {
 
 describe('衣櫃存檔', () => {
   test('舊版最高分只在缺少累計分數時用來初始化', () => {
-    expect(restoreCollection({ best: 2000 })).toEqual({ points: 2000, outfit: setOf('classic') });
+    expect(restoreCollection({ best: 2000 })).toEqual({ points: 2000, outfit: setOf('classic'), bikeColor:'forest' });
     expect(restoreCollection({ best: 2000, points: 0 }).points).toBe(0);
-    const saved = { points: 4520, outfit: tryOn(setOf('suit'), 'head', 'shiba') };
+    const saved = { points: 4520, outfit: tryOn(setOf('suit'), 'head', 'shiba'), bikeColor:'wine' } as const;
     expect(restoreCollection({ ...saved, best: 2000 })).toEqual(saved);
+  });
+
+  test.each(bikeColors)('公路車塗裝 %s 不限分數，獨立儲存', bikeColor => {
+    const saved=restoreCollection({points:0,bikeColor,outfit:setOf('suit')});
+    expect(saved).toEqual({points:0,bikeColor,outfit:setOf('classic')});
+  });
+
+  test('無效車色回到森林綠並保留已解鎖的穿搭與得分', () => {
+    const saved=restoreCollection({...JSON.parse('{"bikeColor":"unknown"}'),points:500,outfit:setOf('street')});
+    expect(saved).toEqual({points:500,bikeColor:'forest',outfit:setOf('street')});
   });
 
   test('讀取不完整存檔時，僅將未知、缺少及尚未解鎖的部位復原為預設裝備', () => {
@@ -58,6 +68,6 @@ describe('衣櫃存檔', () => {
   });
 
   test.each([-1, 500.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])('無效累計分數 %s 無法解鎖造型', points => {
-    expect(restoreCollection({ points, outfit: setOf('duck') })).toEqual({ points: 0, outfit: setOf('classic') });
+    expect(restoreCollection({ points, outfit: setOf('duck') })).toEqual({ points: 0, outfit: setOf('classic'), bikeColor:'forest' });
   });
 });
